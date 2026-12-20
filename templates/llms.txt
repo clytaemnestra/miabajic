@@ -32,6 +32,7 @@
 - [Speaking]({{ base_url }}/speaking/): topics, keynotes, availability
 - [Talks]({{ base_url }}/talks/): every talk with date, event, slides and video
 - [Podcast: {{ podcast.name }}]({{ base_url }}/podcast/): all episodes
+- [Blog]({{ base_url }}/blog/): posts about Python, books, conferences and community work ([RSS]({{ base_url }}/blog/feed.xml))
 
 ## {{ podcast.name }} episodes
 
@@ -64,3 +65,9 @@
 - {{ podcast.name }} on Spotify: {{ podcast.spotify }}
 - {{ podcast.name }} on Apple Podcasts: {{ podcast.apple }}
 - {{ podcast.name }} RSS feed: {{ podcast.rss }}
+
+## Blog posts
+
+{% for post in posts %}
+- [{{ post.title }}]({{ base_url }}{{ post.url }}) ({{ post.date.isoformat() }})
+{% endfor %}

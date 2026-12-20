@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>Blog: {{ profile.name }}</title>
+    <link>{{ base_url }}/blog/</link>
+    <description>Posts by {{ profile.name }} about Python, books, conferences and community work.</description>
+    <language>en</language>
+    <atom:link href="{{ base_url }}/blog/feed.xml" rel="self" type="application/rss+xml"/>
+{% if posts %}
+    <lastBuildDate>{{ posts[0].date | rfc822 }}</lastBuildDate>
+{% endif %}
+{% for post in posts %}
+    <item>
+      <title>{{ post.title }}</title>
+      <link>{{ base_url }}{{ post.url }}</link>
+      <guid isPermaLink="true">{{ base_url }}{{ post.url }}</guid>
+      <pubDate>{{ post.date | rfc822 }}</pubDate>
+{% for tag in post.tags %}
+      <category>{{ tag }}</category>
+{% endfor %}
+      <description>{{ post.html | replace('src="/', 'src="' ~ base_url ~ '/') | replace('href="/', 'href="' ~ base_url ~ '/') | forceescape }}</description>
+    </item>
+{% endfor %}
+  </channel>
+</rss>

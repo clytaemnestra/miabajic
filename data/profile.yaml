@@ -110,11 +110,8 @@ links:
   - {label: Bluesky, url: "https://bsky.app/profile/clytaemnestra.bsky.social"}
   - {label: GitHub, url: "https://github.com/clytaemnestra"}
   - {label: Instagram, url: "https://www.instagram.com/clytaemnestra_/"}
-  - {label: Blog, url: "https://clytaemnestra.github.io/tech-blog/"}
   - {label: Talk slides, url: "https://github.com/clytaemnestra/talks"}
   # TODO(mia): profile is outdated (used for one conference years ago). Update bio, location
   # and talks on sessionize.com, then set public: true.
   - {label: Sessionize, url: "https://sessionize.com/mia-bajic/", public: false}
 
-blog_url: https://clytaemnestra.github.io/tech-blog/
-community_blog_url: https://clytaemnestra.github.io/tech-blog/tags#community

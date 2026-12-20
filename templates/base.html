@@ -10,6 +10,7 @@
     <link rel="canonical" href="{{ canonical }}">
     <link rel="icon" type="image/svg+xml" href="/static/logotype.svg">
     <link rel="alternate" type="application/rss+xml" title="{{ podcast.name }}" href="{{ podcast.rss }}">
+    <link rel="alternate" type="application/rss+xml" title="Blog: {{ profile.name }}" href="/blog/feed.xml">
 
     <meta property="og:type" content="{{ page.og_type }}">
     <meta property="og:site_name" content="{{ profile.name }}">
@@ -45,7 +46,7 @@
                 <li class="nav-item"><a href="/podcast/">Podcast</a></li>
                 <li class="nav-item"><a href="/talks/">Talks</a></li>
                 <li class="nav-item"><a href="/speaking/">Speaking</a></li>
-                <li class="nav-item"><a href="{{ profile.blog_url }}">Blog</a></li>
+                <li class="nav-item"><a href="/blog/">Blog</a></li>
                 <li class="nav-item"><a href="/#contact">Contact</a></li>
             </ul>
         </nav>

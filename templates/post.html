@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block content %}
+    <main id="main" class="page">
+        <article>
+            <p class="post-meta"><a href="/blog/">Blog</a> · {{ profile.name }} · <time datetime="{{ post.date.isoformat() }}">{{ post.date | date_long }}</time></p>
+            <h1>{{ post.title }}</h1>
+{% if post.tags %}
+            <div class="tags">{% for tag in post.tags %}<span class="tag">{{ tag }}</span>{% endfor %}</div>
+{% endif %}
+{% if see_also %}
+            <p class="post-note">{{ post.see_also.text }} <a href="{{ see_also.url }}">{{ see_also.title }} →</a></p>
+{% endif %}
+            <div class="post-body">
+{{ post.html }}
+            </div>
+        </article>
+        <p class="post-back"><a href="/blog/">← All posts</a></p>
+    </main>
+{% endblock %}

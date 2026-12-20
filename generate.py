@@ -18,6 +18,12 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 import yaml
+from email.utils import format_datetime
+from markdown_it import MarkdownIt
+from pygments import highlight
+from pygments.formatters import HtmlFormatter
+from pygments.lexers import get_lexer_by_name
+from pygments.util import ClassNotFound
 from jinja2 import Environment, FileSystemLoader, StrictUndefined, select_autoescape
 from markupsafe import Markup
 
@@ -55,6 +61,7 @@ OPTIONAL = {
     "guest": {"website": None, "socials": []},
     "episode": {"recorded_at": None, "thumbnail": None, "rss_url": None, "chapters": [], "links": [], "transcript_fixes": []},
     "talk": {"abstract": None, "tags": []},
+    "post": {"tags": [], "image": None, "see_also": None, "old_url": None},
     "delivery": {"city": None, "country": None, "slides_url": None, "video_url": None, "code_url": None},
 }
 
@@ -141,6 +148,7 @@ class Site:
     guests: dict
     talks: list
     deliveries: list
+    posts: list
     today: dt.date
     todos: list = field(default_factory=list)
 
@@ -205,7 +213,92 @@ def load_site(today):
     deliveries.sort(key=lambda d: d["date"], reverse=True)
     talks.sort(key=lambda t: t["latest"], reverse=True)
 
-    return Site(profile, podcast, episodes, guests, talks, deliveries, today, todos)
+    posts = load_posts(todos)
+    return Site(profile, podcast, episodes, guests, talks, deliveries, posts, today, todos)
+
+
+# --------------------------------------------------------------------------- blog
+
+
+def highlight_code(code, lang, _attrs):
+    """Pygments for fenced code with a language; plain <pre> otherwise."""
+    try:
+        lexer = get_lexer_by_name(lang) if lang else None
+    except ClassNotFound:
+        lexer = None
+    if lexer is None:
+        return ""  # markdown-it falls back to an escaped <pre><code>
+    body = highlight(code, lexer, HtmlFormatter(nowrap=True))
+    return f'<pre class="highlight"><code class="language-{lang}">{body}</code></pre>\n'
+
+
+MARKDOWN = MarkdownIt("commonmark", {"html": True, "highlight": highlight_code}).enable(["table", "strikethrough"])
+
+
+SENTENCE_END = re.compile(r"(?<=[.!?])\s+(?=[\"'“(]?[A-Z0-9])")
+
+
+def excerpt(body, min_chars=180, max_sentences=4):
+    """The post's opening sentences (at least two), as plain text, from its first prose paragraphs."""
+    sentences = []
+    tokens = MARKDOWN.parse(body)
+    for i, tok in enumerate(tokens):
+        if tok.type != "inline" or tokens[i - 1].type != "paragraph_open" or tok.level != 1:
+            continue
+        text = "".join(c.content if c.type in ("text", "code_inline") else " " if c.type == "softbreak" else "" for c in tok.children or [])
+        text = re.sub(r"\s+", " ", text).strip()
+        if not text:
+            continue
+        sentences += SENTENCE_END.split(text)
+        if len(sentences) >= 2 and len(" ".join(sentences)) >= min_chars:
+            break
+    out = []
+    for sentence in sentences[:max_sentences]:
+        out.append(sentence)
+        if len(out) >= 2 and len(" ".join(out)) >= min_chars:
+            break
+    return " ".join(out)
+
+
+def lazy_images(html):
+    """Every image after the first loads only when scrolled near."""
+    first = True
+
+    def repl(m):
+        nonlocal first
+        if first:
+            first = False
+            return m.group(0)
+        return '<img loading="lazy" decoding="async" '
+
+    return re.sub(r"<img ", repl, html)
+
+
+def load_posts(todos):
+    """data/posts/<slug>.md: YAML front matter + markdown body. The file name is the URL slug."""
+    posts = []
+    for path in sorted((DATA / "posts").glob("*.md")):
+        m = re.match(r"^---\n(.*?)\n---\n(.*)$", path.read_text(encoding="utf-8"), re.S)
+        if not m:
+            sys.exit(f"{path}: missing front matter")
+        post = with_defaults("post", strip_todos(yaml.safe_load(m.group(1)), f"posts[{path.stem}]", todos))
+        for key in ("title", "date", "description"):
+            if not post.get(key):
+                sys.exit(f"{path}: '{key}' is required (use 'TODO: ...' only while drafting)")
+        post["slug"] = path.stem
+        post["date"] = as_date(post["date"])
+        post["url"] = f"/blog/{path.stem}/"
+        post["html"] = Markup(lazy_images(MARKDOWN.render(m.group(2))))
+        post["excerpt"] = excerpt(m.group(2))
+        thumb = ROOT / "static" / "blog" / "thumbs" / f"{path.stem}.jpg"
+        post["thumbnail"] = f"/static/blog/thumbs/{path.stem}.jpg" if thumb.exists() else None
+        posts.append(post)
+    posts.sort(key=lambda p: (p["date"], p["slug"]), reverse=True)
+    by_slug = {p["slug"]: p for p in posts}
+    for post in posts:
+        if post["see_also"] and post["see_also"]["slug"] not in by_slug:
+            sys.exit(f"posts[{post['slug']}].see_also: no post {post['see_also']['slug']!r}")
+    return posts
 
 
 # --------------------------------------------------------------------------- JSON-LD
@@ -316,6 +409,24 @@ def event_ld(site, d):
     return ld
 
 
+def post_ld(site, post):
+    ld = {
+        "@type": "BlogPosting",
+        "headline": post["title"],
+        "description": post["description"],
+        "datePublished": post["date"].isoformat(),
+        "url": BASE_URL + post["url"],
+        "mainEntityOfPage": BASE_URL + post["url"],
+        "author": {"@id": f"{BASE_URL}/#person"},
+        "isPartOf": {"@id": f"{BASE_URL}/blog/#blog"},
+    }
+    if post["tags"]:
+        ld["keywords"] = post["tags"]
+    if post["thumbnail"]:
+        ld["image"] = absolute(post["thumbnail"])
+    return ld
+
+
 def json_ld(*nodes):
     doc = {"@context": "https://schema.org", "@graph": list(nodes)}
     text = json.dumps(doc, ensure_ascii=False, indent=2)
@@ -341,6 +452,7 @@ def make_env(site):
     env.filters["date_long"] = lambda d: f"{d.day} {d:%B %Y}"
     env.filters["date_short"] = lambda d: f"{d:%d %b %Y}"
     env.filters["duration"] = human_duration
+    env.filters["rfc822"] = lambda d: format_datetime(dt.datetime.combine(d, dt.time(), dt.timezone.utc))
     env.globals.update(
         site=site,
         profile=site.profile,
@@ -435,6 +547,33 @@ def build_pages(site):
                 lastmod=ep["date"],
             )
         )
+    blog_ld = {"@type": "Blog", "@id": f"{BASE_URL}/blog/#blog", "url": f"{BASE_URL}/blog/", "name": f"Blog: {p['name']}", "author": {"@id": f"{BASE_URL}/#person"}}
+    pages.append(
+        Page(
+            "/blog/",
+            "blog.html",
+            f"Blog: {p['name']}",
+            f"Posts by {p['name']} about Python, books, conferences and community work, newest first.",
+            [person, blog_ld],
+            {"posts": site.posts},
+            lastmod=site.posts[0]["date"] if site.posts else None,
+        )
+    )
+    by_slug = {post["slug"]: post for post in site.posts}
+    for post in site.posts:
+        pages.append(
+            Page(
+                post["url"],
+                "post.html",
+                f"{post['title']} | {p['name']}",
+                post["description"],
+                [person, post_ld(site, post)],
+                {"post": post, "see_also": by_slug[post["see_also"]["slug"]] if post["see_also"] else None},
+                og_type="article",
+                image=post["thumbnail"],
+                lastmod=post["date"],
+            )
+        )
     pages.append(Page("/404.html", "404.html", "Page not found", "Page not found.", [person], in_sitemap=False))
     return pages
 
@@ -470,9 +609,10 @@ def render_site(site):
         target = f"/podcast/{slug}/"
         write(OUT / "episodes" / f"{slug}.html", env.get_template("redirect.html").render(target=target, canonical=BASE_URL + target))
 
+    write(OUT / "blog" / "feed.xml", env.get_template("feed.xml").render(posts=site.posts))
     write(OUT / "sitemap.xml", env.get_template("sitemap.xml").render(pages=[pg for pg in pages if pg.in_sitemap]))
     write(OUT / "robots.txt", f"User-agent: *\nAllow: /\n\nSitemap: {BASE_URL}/sitemap.xml\n")
-    write(OUT / "llms.txt", env.get_template("llms.txt").render(talks=[t for t in site.talks if t["has_page"]], episodes=site.episodes, upcoming=site.upcoming))
+    write(OUT / "llms.txt", env.get_template("llms.txt").render(talks=[t for t in site.talks if t["has_page"]], episodes=site.episodes, upcoming=site.upcoming, posts=site.posts))
     return pages
 
 
