@@ -1415,3 +1415,16 @@ body::before {
 .highlight .vi { color: #8BE9FD; font-style: italic } /* Name.Variable.Instance */
 .highlight .vm { color: #8BE9FD; font-style: italic } /* Name.Variable.Magic */
 .highlight .il { color: #FFB86C } /* Literal.Number.Integer.Long */
+
+.post-body ol.book-list > li {
+    margin-bottom: 0.6rem;
+}
+
+.post-body details summary {
+    cursor: pointer;
+    color: #00fff9;
+}
+
+.post-body details[open] summary {
+    margin-bottom: 0.8rem;
+}

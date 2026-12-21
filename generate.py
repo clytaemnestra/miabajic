@@ -232,7 +232,7 @@ def highlight_code(code, lang, _attrs):
     return f'<pre class="highlight"><code class="language-{lang}">{body}</code></pre>\n'
 
 
-MARKDOWN = MarkdownIt("commonmark", {"html": True, "highlight": highlight_code}).enable(["table", "strikethrough"])
+MARKDOWN = MarkdownIt("commonmark", {"html": True, "typographer": True, "highlight": highlight_code}).enable(["table", "strikethrough", "replacements", "smartquotes"])
 
 
 SENTENCE_END = re.compile(r"(?<=[.!?])\s+(?=[\"'“(]?[A-Z0-9])")
@@ -243,11 +243,15 @@ def excerpt(body, min_chars=180, max_sentences=4):
     sentences = []
     tokens = MARKDOWN.parse(body)
     for i, tok in enumerate(tokens):
+        # Only the opening prose: stop at the first list, code block or table.
+        if tok.type in ("bullet_list_open", "ordered_list_open", "fence", "code_block", "table_open"):
+            break
         if tok.type != "inline" or tokens[i - 1].type != "paragraph_open" or tok.level != 1:
             continue
         text = "".join(c.content if c.type in ("text", "code_inline") else " " if c.type == "softbreak" else "" for c in tok.children or [])
         text = re.sub(r"\s+", " ", text).strip()
-        if not text:
+        # Skip labels ("Historical representation of data:") and link lines ("Talk: https://...").
+        if not text or text.endswith(":") or re.search(r"https?://", text):
             continue
         sentences += SENTENCE_END.split(text)
         if len(sentences) >= 2 and len(" ".join(sentences)) >= min_chars:
@@ -282,9 +286,11 @@ def load_posts(todos):
         if not m:
             sys.exit(f"{path}: missing front matter")
         post = with_defaults("post", strip_todos(yaml.safe_load(m.group(1)), f"posts[{path.stem}]", todos))
-        for key in ("title", "date", "description"):
+        for key in ("title", "date"):
             if not post.get(key):
-                sys.exit(f"{path}: '{key}' is required (use 'TODO: ...' only while drafting)")
+                sys.exit(f"{path}: '{key}' is required")
+        # Until a description is written, the title stands in (as on the old blog).
+        post["description"] = post.get("description") or post["title"]
         post["slug"] = path.stem
         post["date"] = as_date(post["date"])
         post["url"] = f"/blog/{path.stem}/"
