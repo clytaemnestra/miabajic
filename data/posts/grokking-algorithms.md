@@ -1,7 +1,7 @@
 ---
 title: 'Notes from Books: Grokking Algorithms'
 date: 2022-08-11
-description: 'TODO: description (post has no opening prose sentence)'
+description: "My notes and code from Grokking Algorithms: linked lists, Big-O, hash tables, trees, quicksort, breadth-first search, Dijkstra, dynamic programming and greedy algorithms."
 tags:
 - books
 - algorithms

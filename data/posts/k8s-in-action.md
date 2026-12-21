@@ -1,7 +1,7 @@
 ---
 title: 'Notes from Books: K8s In Action'
 date: 2022-01-19
-description: 'TODO: description (post has no opening prose sentence)'
+description: "My notes from Kubernetes in Action on pods, logs, replication, services and volumes, with a short part on Docker."
 tags:
 - books
 - infrastructure

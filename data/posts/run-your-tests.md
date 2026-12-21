@@ -1,7 +1,7 @@
 ---
 title: 'Notes from Conferences: Run your tests in hundreds of different environments fast. I mean really fast'
 date: 2022-10-25
-description: 'TODO: description (post has no opening prose sentence)'
+description: "Notes from a talk about a test suite of ~450 tests run in over 400 environments, and the changes that cut its run time from about 40 minutes to under 7."
 tags:
 - conferences
 - django

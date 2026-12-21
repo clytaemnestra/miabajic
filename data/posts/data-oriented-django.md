@@ -1,7 +1,7 @@
 ---
 title: 'Notes from Conferences: Data-Oriented Design'
 date: 2022-10-25
-description: 'TODO: description (post has no opening prose sentence)'
+description: "Notes from a talk on data-oriented design: software only transforms data, so look at how it flows between the browser, Django and the database."
 tags:
 - conferences
 - django

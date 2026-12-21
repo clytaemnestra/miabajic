@@ -1,7 +1,7 @@
 ---
 title: 'Notes from Conferences: Deep Inside Django''s ORM: How Django Builds Queries'
 date: 2022-10-25
-description: 'TODO: description (post has no opening prose sentence)'
+description: "Notes from a talk on how Django's ORM builds a query, following it from the manager through QuerySet and Query to the SQL compiler."
 tags:
 - conferences
 - django

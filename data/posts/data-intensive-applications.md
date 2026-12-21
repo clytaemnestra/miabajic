@@ -1,7 +1,7 @@
 ---
 title: 'Notes from Books: Designing Data Intensive Applications'
 date: 2022-10-26
-description: 'TODO: description (post has no opening prose sentence)'
+description: "My notes from Designing Data Intensive Applications, from data models and storage engines to replication, partitioning, transactions and the trouble with distributed systems."
 tags:
 - books
 - system-design

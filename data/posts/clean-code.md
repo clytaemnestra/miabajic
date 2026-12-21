@@ -1,7 +1,7 @@
 ---
 title: 'Notes from Books: Clean Code'
 date: 2022-10-08
-description: 'TODO: description (post has no opening prose sentence)'
+description: "My notes from Clean Code on naming, functions, comments and formatting, plus a few principles like DRY and KISS."
 tags:
 - books
 canonical: https://miabajic.dev/blog/clean-code/
